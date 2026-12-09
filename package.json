@@ -1,0 +1,51 @@
+{
+  "name": "llmworth-mcp",
+  "version": "0.2.1",
+  "description": "Zero-key read-only MCP tools for verified AI plan, API and benchmark pricing from llmworth.com",
+  "type": "module",
+  "mcpName": "com.llmworth/mcp",
+  "homepage": "https://llmworth.com/mcp",
+  "author": "David Yin (https://davidyin.dev)",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-pricing",
+    "llm-pricing",
+    "coding-plans",
+    "api-pricing",
+    "claude-code",
+    "cursor"
+  ],
+  "bin": {
+    "llmworth-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "!dist/worker.js",
+    "!dist/worker.js.map",
+    "!dist/worker.d.ts",
+    "README.md",
+    "SKILL.md",
+    "LICENSE",
+    "server.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "check": "tsc -p tsconfig.json --noEmit && node scripts/check-version.mjs",
+    "prepublishOnly": "pnpm build && pnpm check",
+    "check-version": "node scripts/check-version.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "@types/node": "^22.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
