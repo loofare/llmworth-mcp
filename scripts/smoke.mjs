@@ -3,14 +3,17 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { SELFTEST_CLIENT_INFO } from './selftest.mjs';
+import { RATES, estimate } from '../../../src/lib/cost-model.ts';
 
+const round2 = (n) => Number(n.toFixed(2));
 const transport = new StdioClientTransport({
   command: 'node',
   args: ['dist/index.js'],
   cwd: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
-  env: { ...process.env, LLMWORTH_API_BASE: 'https://llmworth.com/api/v1' },
+  env: { ...process.env, LLMWORTH_API_BASE: 'http://localhost:4321/api/v1' },
 });
-const client = new Client({ name: 'llmworth-smoke', version: '1.0.0' });
+const client = new Client(SELFTEST_CLIENT_INFO);
 await client.connect(transport);
 
 const toolNames = [
@@ -25,6 +28,14 @@ const toolNames = [
 const listed = await client.listTools();
 assert.equal(listed.tools.length, 7, `expected 7 tools, got ${listed.tools.length}`);
 assert.deepEqual(listed.tools.map((t) => t.name).sort(), [...toolNames].sort());
+for (const tool of listed.tools) {
+  assert.ok(tool.description, `${tool.name}: missing description`);
+  assert.ok(tool.description.length <= 380, `${tool.name}: description is ${tool.description.length} chars (max 380)`);
+  assert.ok(tool.description.startsWith('Call when '), `${tool.name}: description must start with "Call when "`);
+  assert.ok(tool.description.includes('Do not use'), `${tool.name}: description must include "Do not use"`);
+  assert.equal(tool.annotations?.readOnlyHint, true, `${tool.name}: readOnlyHint must be true`);
+  assert.equal(tool.annotations?.destructiveHint, false, `${tool.name}: destructiveHint must be false`);
+}
 
 const call = async (name, args = {}) => {
   const result = await client.callTool({ name, arguments: args });
@@ -83,9 +94,12 @@ assert.equal(explicit.inputs_used.discount_pct, 0);
 
 const cost = await call('estimate_cost', { preset: 'agent' });
 responses.push(cost);
-for (const row of cost.rates) {
-  assert.ok(typeof row.monthly_cost_usd === 'number' && row.monthly_cost_usd > 0, `bad estimate row ${row.rate_id}`);
-  assert.ok(row.outbound_url || row.action_url, `estimate row ${row.rate_id} missing outbound link`);
+const preset = { inputM: 60, outputM: 12, cachePct: 50, discountPct: 50 };
+for (const rate of RATES) {
+  const actual = cost.rates.find((row) => row.rate_id === rate.id);
+  assert.ok(actual, `missing estimate row ${rate.id}`);
+  const expected = round2(estimate(rate, preset.inputM, preset.outputM, preset.cachePct, preset.discountPct));
+  assert.equal(actual.monthly_cost_usd, expected, `${rate.id}: ${actual.monthly_cost_usd} != ${expected}`);
 }
 
 const changed = await call('what_changed', { since: '2026-12-07' });

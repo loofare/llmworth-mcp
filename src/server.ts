@@ -130,11 +130,11 @@ function isRemoved(entry: ChangeEntry): boolean {
 
 register(
   'get_active_deals',
-  'Call when a user asks which AI plan or API deals are active, free, discounted or expiring. Prices are source-linked; partner offers are always returned separately.',
+  'Call when a user asks which AI coding plans or LLM API deals are currently active, free, discounted, or expiring. Returns live active deals with discount_summary, expires_at, source_url, verified_at, action_url, and separate empty partner_offers (cached 5m). Do not use for past price changes or expired deals — use what_changed instead.',
   {
-    provider: z.string().optional().describe('Exact provider name, e.g. DeepSeek'),
-    category: z.enum(['coding_plan', 'api_inference', 'consumer_baseline']).optional().describe('Optional deal category filter'),
-    limit: z.number().int().min(1).max(50).optional().describe('Maximum deals to return; default 20'),
+    provider: z.string().optional().describe('Exact case-sensitive provider name, e.g. "DeepSeek", "Z.ai", "Claude", "OpenRouter". Omit for all providers.'),
+    category: z.enum(['coding_plan', 'api_inference', 'consumer_baseline']).optional().describe('Filter by offer category: coding_plan, api_inference, or consumer_baseline. Omit for all categories.'),
+    limit: z.number().int().min(1).max(50).optional().describe('Maximum active deals to return (1-50, default 20).'),
   },
   async ({ provider, category, limit }) => {
     const file = await dealsFile();
@@ -159,12 +159,12 @@ register(
 
 register(
   'compare_plans',
-  'Call when a user asks to compare AI plans or API rates, including a head-to-head list of specific plan ids.',
+  'Call when a user wants to browse AI plans/API rates by track or budget, or inspect specific plan IDs side-by-side. Returns price_display, monthly_usd (null if undisclosed), price_basis, source_url, verified_at, and not_found IDs. Do not use for scenario recommendations (use recommend_plan) or monthly token-volume math (use estimate_cost).',
   {
-    track: z.enum(['coding_plan', 'api_inference', 'consumer_baseline']).optional().describe('Optional plan track filter'),
-    max_monthly_usd: z.number().nonnegative().optional().describe('Optional monthly budget ceiling in USD'),
-    ids: z.array(z.string()).max(20).optional().describe('Optional exact plan ids for head-to-head comparison'),
-    limit: z.number().int().min(1).max(50).optional().describe('Maximum plans to return; default 20'),
+    track: z.enum(['coding_plan', 'api_inference', 'consumer_baseline']).optional().describe('Plan track filter (coding_plan, api_inference, consumer_baseline). Ignored when ids is provided.'),
+    max_monthly_usd: z.number().nonnegative().optional().describe('Maximum monthly flat price in USD, e.g. 20. Excludes null/per-token rows; ignored when ids is provided.'),
+    ids: z.array(z.string()).max(20).optional().describe('Exact plan IDs for side-by-side detail lookup, e.g. ["claude-pro", "zai-coding-lite", "deepseek-flash"]. Overrides track and max_monthly_usd; unknown IDs return in not_found.'),
+    limit: z.number().int().min(1).max(50).optional().describe('Maximum plans to return (1-50, default 20).'),
   },
   async ({ track, max_monthly_usd, ids, limit }) => {
     const file = await plansFile();
@@ -206,9 +206,9 @@ register(
 
 register(
   'get_value_benchmarks',
-  'Call when a user asks which model or plan leads a quality, coding or low-cost benchmark board.',
+  'Call when a user asks which AI model or coding plan leads LLMWorth\'s distilled benchmark boards (overall_value, coding_value, free_ultralow). Returns ranked models with upstream leaderboard citations, scores, and cheapest verified plan_id. Do not use for full plan pricing or deals — use compare_plans or get_active_deals.',
   {
-    board_id: z.enum(['overall_value', 'coding_value', 'free_ultralow']).optional().describe('Optional board id filter'),
+    board_id: z.enum(['overall_value', 'coding_value', 'free_ultralow']).optional().describe('Filter to one board: overall_value, coding_value, or free_ultralow. Omit to return all three boards.'),
   },
   async ({ board_id }) => {
     const file = await benchmarksFile();
@@ -221,11 +221,11 @@ register(
 
 register(
   'get_kol_field_notes',
-  'Call when a user asks what practitioners say about an AI plan or coding tool, or wants Hacker News sentiment and field reports.',
+  'Call when a user asks what developers report in practice about an AI coding tool or plan (curated Hacker News field notes with sentiment, 1-line verdict, key points, and source_url). Do not use for official pricing, deals, or benchmarks — use compare_plans, get_active_deals, or get_value_benchmarks.',
   {
-    topic_plan_id: z.string().optional().describe('Optional plan id the note is about'),
-    sentiment: z.enum(['positive', 'mixed', 'negative']).optional().describe('Optional sentiment filter'),
-    limit: z.number().int().min(1).max(20).optional().describe('Maximum notes to return; default 10'),
+    topic_plan_id: z.string().optional().describe('Exact plan ID the field note covers, e.g. "claude-pro" or "deepseek-flash". Omit for all plans.'),
+    sentiment: z.enum(['positive', 'mixed', 'negative']).optional().describe('Filter notes by practitioner sentiment: positive, mixed, or negative. Omit for all.'),
+    limit: z.number().int().min(1).max(20).optional().describe('Maximum field notes to return (1-20, default 10).'),
   },
   async ({ topic_plan_id, sentiment, limit }) => {
     const file = await notesFile();
@@ -241,16 +241,16 @@ register(
 
 register(
   'recommend_plan',
-  'Call when a user asks which AI coding plan, subscription or API to choose for a budget, workload or tool (Claude Code, Cursor, Cline, Aider, OpenCode, Windsurf...).',
+  'Call when a user asks which AI coding plan, subscription, or BYOK API best fits their monthly budget, workload, or tools (Claude Code, Cursor, Cline, Aider, OpenCode, Windsurf). Matches LLMWorth buyer scenarios and separates undisclosed/unverified tiers. Do not use to inspect raw plan IDs (use compare_plans) or token math (use estimate_cost).',
   {
-    monthly_budget_usd: z.number().nonnegative().optional().describe('Monthly budget in USD; 0 means free only'),
+    monthly_budget_usd: z.number().nonnegative().optional().describe('Monthly flat-plan budget ceiling in USD, e.g. 20 (0 means free routes only; per-token APIs are annotated instead of filtered).'),
     workload: z
       .enum(['light_chat', 'daily_coding', 'heavy_agent', 'api_byok', 'app_builder', 'team'])
       .optional()
-      .describe('Primary workload'),
-    tools_used: z.array(z.string()).max(20).optional().describe('Tools the buyer uses, e.g. Claude Code, Cursor, Cline'),
-    free_only: z.boolean().optional().describe('Return only free routes'),
-    limit: z.number().int().min(1).max(10).optional().describe('Maximum recommendations; default 5'),
+      .describe('Primary usage pattern: light_chat, daily_coding, heavy_agent, api_byok, app_builder, or team.'),
+    tools_used: z.array(z.string()).max(20).optional().describe('Coding tools or editors used (case-insensitive), e.g. ["Claude Code", "Cline", "Cursor"]. Triggers scenario matching.'),
+    free_only: z.boolean().optional().describe('Set true to restrict flat recommendations to $0 free tiers (equivalent to monthly_budget_usd: 0).'),
+    limit: z.number().int().min(1).max(10).optional().describe('Maximum picks per list (1-10, default 5).'),
   },
   async ({ monthly_budget_usd, workload, tools_used, free_only, limit }) => {
     const [planFile, guideFile] = await Promise.all([plansFile(), bestForFile()]);
@@ -374,14 +374,14 @@ register(
 
 register(
   'estimate_cost',
-  'Call when a user asks what a model API workload will cost per month, or whether a flat coding plan is cheaper than paying per token.',
+  'Call when a user asks what a monthly LLM API token workload will cost in USD, or whether a flat coding plan ($18-$100) beats pay-per-token APIs. Applies cache-hit and off-peak/batch discounts and returns sorted rates plus fixed_plan_breakeven. Do not use to browse plans or promos — use compare_plans or get_active_deals instead.',
   {
-    preset: z.enum(['solo', 'agent', 'batch']).optional().describe('Optional workload preset'),
-    input_m_tokens: z.number().nonnegative().optional().describe('Monthly input tokens in millions'),
-    output_m_tokens: z.number().nonnegative().optional().describe('Monthly output tokens in millions'),
-    cache_pct: z.number().min(0).max(90).optional().describe('Cache-hit share of input, 0-90; defaults to 0 without a preset'),
-    discount_pct: z.number().min(0).max(100).optional().describe('Off-peak or batch share, 0-100; defaults to 0 without a preset'),
-    rate_ids: z.array(z.string()).max(20).optional().describe('Optional rate ids to estimate'),
+    preset: z.enum(['solo', 'agent', 'batch']).optional().describe('Workload preset supplying default token/cache/discount values: solo (15M/3M, 40% cache, 30% off-peak), agent (60M/12M, 50%/50%), or batch (100M/20M, 20%/100%). Overridden by explicit numeric params.'),
+    input_m_tokens: z.number().nonnegative().optional().describe('Monthly input tokens in millions, e.g. 20. Defaults to preset value or 20.'),
+    output_m_tokens: z.number().nonnegative().optional().describe('Monthly output tokens in millions, e.g. 5. Defaults to preset value or 5.'),
+    cache_pct: z.number().min(0).max(90).optional().describe('Percentage of input tokens served from prompt cache (0-90). Defaults to preset value or 0.'),
+    discount_pct: z.number().min(0).max(100).optional().describe('Percentage of volume eligible for off-peak or batch discounts (0-100). Defaults to preset value or 0.'),
+    rate_ids: z.array(z.string()).max(20).optional().describe('Specific cost-model rate IDs to estimate, e.g. ["deepseek-flash", "deepseek-v4-pro", "novita-glm-53-flash"]. Omit to compare all tracked API rates.'),
   },
   async ({ preset, input_m_tokens, output_m_tokens, cache_pct, discount_pct, rate_ids }) => {
     const [model, planFile] = await Promise.all([costModelFile(), plansFile()]);
@@ -449,12 +449,12 @@ register(
 
 register(
   'what_changed',
-  'Call when a user asks what changed recently in AI plan or API pricing, which deals are new or expired, or whether a price is still current.',
+  'Call when a user asks what changed in AI plan or API pricing since a date, which offers became new or expired, or whether a price is current. Reads the timestamped ledger from 2026-12-07 onward; source_page entries signal text diffs pending human review, not confirmed price changes. Do not use for all active deals — use get_active_deals.',
   {
-    since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('UTC date, YYYY-MM-DD'),
-    record_type: z.enum(['plan', 'deal', 'source_page']).optional().describe('Optional ledger record type'),
-    provider: z.string().optional().describe('Optional provider filter for plan or deal entries'),
-    limit: z.number().int().min(1).max(100).optional().describe('Maximum ledger entries; default 50'),
+    since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Inclusive UTC start date in YYYY-MM-DD format, e.g. "2026-12-07" (earliest ledger date).'),
+    record_type: z.enum(['plan', 'deal', 'source_page']).optional().describe('Filter by ledger entry type: plan, deal, or source_page (raw vendor page diff pending review). Omit for all.'),
+    provider: z.string().optional().describe('Exact case-sensitive provider name for plan/deal entries, e.g. "DeepSeek" or "Z.ai". Omit for all.'),
+    limit: z.number().int().min(1).max(100).optional().describe('Maximum change entries to return (1-100, default 50), sorted newest first.'),
   },
   async ({ since, record_type, provider, limit }) => {
     const [ledger, planFile, dealFile] = await Promise.all([changesFile(), plansFile(), dealsFile()]);

@@ -14,12 +14,12 @@ description: Use verified AI coding-plan and LLM API prices from llmworth.com. N
 
 ## MCP tools
 
-- `get_active_deals` — call for current official deals.
-- `compare_plans` — call for head-to-head plans or API rates.
-- `recommend_plan` — call when a buyer asks which plan or API fits a budget, workload or tool.
-- `estimate_cost` — call for a monthly API estimate or flat-plan break-even.
-- `what_changed` — call for recent ledger changes and price freshness.
-- `get_value_benchmarks` — call for the three value boards.
-- `get_kol_field_notes` — call for curated Hacker News field notes.
+- `get_active_deals` — current active, free, discounted or expiring offers; not past changes or expired deals (`what_changed`).
+- `compare_plans` — browse/filter plans or API rates, or inspect exact plan IDs side by side; not scenarios (`recommend_plan`) or token math (`estimate_cost`).
+- `recommend_plan` — plan/subscription/BYOK fit by budget, workload or tools; not raw ID lookup (`compare_plans`) or cost math (`estimate_cost`).
+- `estimate_cost` — monthly API cost and flat-plan break-even; not plan browsing or promos (`compare_plans`, `get_active_deals`).
+- `what_changed` — ledger changes since a date and price freshness; not the full active-deal list (`get_active_deals`).
+- `get_value_benchmarks` — distilled overall/coding/free value boards; not full pricing or deals.
+- `get_kol_field_notes` — curated Hacker News field notes and sentiment; not official pricing, deals or benchmarks.
 
-Remote endpoint: `https://mcp.llmworth.com/mcp` (Streamable HTTP, no key). Set `LLMWORTH_API_BASE` for a preview or self-hosted API. The package is not yet on npm.
+npm package: `npx -y llmworth-mcp` (MIT, Registry `com.llmworth/mcp`). Remote endpoint: `https://mcp.llmworth.com/mcp` (Streamable HTTP, no key). Set `LLMWORTH_API_BASE` for a preview or self-hosted API.

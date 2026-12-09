@@ -3,13 +3,15 @@
   "name": "com.llmworth/mcp",
   "title": "LLMWorth",
   "description": "LLMWorth: verified AI coding plans, LLM API pricing and deals with sources and dates",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "websiteUrl": "https://llmworth.com/mcp",
   "icons": [
     {
       "src": "https://llmworth.com/favicon.svg",
       "mimeType": "image/svg+xml",
-      "sizes": ["any"]
+      "sizes": [
+        "any"
+      ]
     }
   ],
   "repository": {
@@ -21,11 +23,16 @@
     {
       "registryType": "npm",
       "identifier": "llmworth-mcp",
-      "version": "0.2.2",
-      "transport": { "type": "stdio" }
+      "version": "0.2.3",
+      "transport": {
+        "type": "stdio"
+      }
     }
   ],
   "remotes": [
-    { "type": "streamable-http", "url": "https://mcp.llmworth.com/mcp" }
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.llmworth.com/mcp"
+    }
   ]
 }
