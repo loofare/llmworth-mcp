@@ -23,6 +23,12 @@ Claude Desktop / Cursor:
 
 The server never writes, never asks for an API key and never merges sponsored offers into the objective list. It reads the public JSON endpoints and caches each file for five minutes. Set `LLMWORTH_API_BASE` to point at a preview or self-hosted API; it defaults to `https://llmworth.com/api/v1`.
 
+## Glama listing
+
+[![LLMWorth on Glama](https://glama.ai/mcp/connectors/com.llmworth/mcp/badges/score.svg)](https://glama.ai/mcp/connectors/com.llmworth/mcp)
+
+See the [Glama listing](https://glama.ai/mcp/connectors/com.llmworth/mcp) to browse every tool and its schema, check the server's quality score, and try it online with [MCP Inspector](https://glama.ai/mcp/inspector) before installing anything.
+
 ## Tools
 
 - `get_active_deals` — call for current official deals; optional provider/category filter.
