@@ -52,6 +52,14 @@ function sanitizeArgs(args: Record<string, unknown> | undefined, schema: Record<
   return Object.keys(out).length > 0 ? JSON.stringify(out) : null;
 }
 
+// Every tool reads a public dataset and returns it; none of them change state.
+const READ_ONLY: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: boolean } = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: true,
+};
+
 export function createServer(opts: CreateServerOptions = {}): McpServer {
   const server = new McpServer({ name: 'llmworth-mcp', version: VERSION });
   const onEvent = opts.onEvent;
@@ -61,7 +69,7 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
     schema: Record<string, unknown>,
     handler: (args: any, extra: any) => Promise<unknown>,
   ): void => {
-    server.tool(name, description, schema as any, (async (args: any, extra: any) => {
+    server.tool(name, description, schema as any, READ_ONLY as any, (async (args: any, extra: any) => {
       const started = Date.now();
       let ok = true;
       try {
