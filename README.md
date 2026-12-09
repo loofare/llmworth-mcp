@@ -25,9 +25,9 @@ The server never writes, never asks for an API key and never merges sponsored of
 
 ## Glama listing
 
-[![LLMWorth on Glama](https://glama.ai/mcp/connectors/com.llmworth/mcp/badges/score.svg)](https://glama.ai/mcp/connectors/com.llmworth/mcp)
+[![LLMWorth on Glama](https://glama.ai/mcp/servers/loofare/llmworth-mcp/badges/score.svg)](https://glama.ai/mcp/servers/loofare/llmworth-mcp)
 
-See the [Glama listing](https://glama.ai/mcp/connectors/com.llmworth/mcp) to browse every tool and its schema, check the server's quality score, and try it online with [MCP Inspector](https://glama.ai/mcp/inspector) before installing anything.
+See the [Glama listing](https://glama.ai/mcp/servers/loofare/llmworth-mcp) to browse every tool and its schema, check the server's quality score, and try it online with [MCP Inspector](https://glama.ai/mcp/inspector) before installing anything.
 
 ## Tools
 
