@@ -1,0 +1,63 @@
+# Installing `llmworth-mcp` (Agent Instructions for Cline & MCP Hosts)
+
+`llmworth-mcp` is a zero-key, read-only MCP server for verified AI coding-plan prices, four-track model routes (API, flat coding plans, free tiers, local Ollama), active official deals, and token-cost break-even math from `https://llmworth.com`.
+
+No API key, account, or environment variable is required.
+
+## Option 1 — Hosted Streamable HTTP (Fastest, No Local Process)
+
+Add the following entry to your MCP settings (`cline_mcp_settings.json`, `.mcp.json`, or client MCP config):
+
+```json
+{
+  "mcpServers": {
+    "llmworth": {
+      "type": "streamableHttp",
+      "url": "https://mcp.llmworth.com/mcp",
+      "disabled": false,
+      "autoApprove": [
+        "find_model_routes",
+        "get_active_deals",
+        "compare_plans",
+        "recommend_plan",
+        "estimate_cost",
+        "what_changed",
+        "get_value_benchmarks",
+        "get_kol_field_notes"
+      ]
+    }
+  }
+}
+```
+
+## Option 2 — Local Stdio via `npx` (Requires Node.js >= 20)
+
+If the host prefers a local stdio process:
+
+```json
+{
+  "mcpServers": {
+    "llmworth": {
+      "command": "npx",
+      "args": ["-y", "llmworth-mcp"],
+      "disabled": false,
+      "autoApprove": [
+        "find_model_routes",
+        "get_active_deals",
+        "compare_plans",
+        "recommend_plan",
+        "estimate_cost",
+        "what_changed",
+        "get_value_benchmarks",
+        "get_kol_field_notes"
+      ]
+    }
+  }
+}
+```
+
+## Verification
+
+1. Confirm all 8 read-only tools are registered: `find_model_routes`, `get_active_deals`, `compare_plans`, `recommend_plan`, `estimate_cost`, `what_changed`, `get_value_benchmarks`, `get_kol_field_notes`.
+2. Call `find_model_routes` with `{"model_query": "deepseek"}` or `get_active_deals` with `{"limit": 3}`.
+3. Verify the response contains official `source_url` and `verified_at` dates. No secrets or write permissions are needed.

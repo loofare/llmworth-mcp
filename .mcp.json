@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "llmworth": {
+      "type": "http",
+      "url": "https://mcp.llmworth.com/mcp"
+    }
+  }
+}

@@ -6,11 +6,23 @@ Zero-key, read-only MCP tools for verified AI plan and API pricing from [llmwort
 
 ## Install & Connect
 
+### Claude Code (1-command hosted HTTP)
+
+```bash
+claude mcp add --transport http llmworth https://mcp.llmworth.com/mcp
+```
+
+### Cursor (one-click install)
+
+[Install in Cursor](https://llmworth.com/mcp) or use `cursor://anysphere.cursor-deeplink/mcp/install?name=llmworth&config=eyJ1cmwiOiJodHRwczovL21jcC5sbG13b3J0aC5jb20vbWNwIn0%3D`
+
+### Stdio (`npx`)
+
 ```bash
 npx -y llmworth-mcp
 ```
 
-Claude Desktop / Cursor:
+Claude Desktop / Cursor / Cline (`stdio`):
 
 ```json
 {
