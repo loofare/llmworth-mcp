@@ -3,7 +3,7 @@
   "name": "com.llmworth/mcp",
   "title": "LLMWorth",
   "description": "LLMWorth: verified AI coding plans, LLM API pricing and deals with sources and dates",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "websiteUrl": "https://llmworth.com/mcp",
   "icons": [
     {
@@ -23,7 +23,7 @@
     {
       "registryType": "npm",
       "identifier": "llmworth-mcp",
-      "version": "0.2.3",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       }

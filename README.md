@@ -52,13 +52,20 @@ Local source package:
 
 | Tool | Use when… | Do not use for… | Key params |
 |---|---|---|---|
+| `find_model_routes` | Where one model is cheapest across API, plans, free tiers and Ollama. | General catalog browsing (`compare_plans`) or custom token math (`estimate_cost`). | `model_query`, `workload_preset`, `allow_third_party_cloud`, `local_vram_gb`, `compatible_tool` |
 | `get_active_deals` | Which AI coding plans or LLM API deals are active, free, discounted or expiring. | Past price changes or expired deals; use `what_changed`. | `provider`, `category`, `limit` |
 | `compare_plans` | Browsing plans/API rates by track or budget, or inspecting specific plan IDs side by side. | Scenario recommendations (`recommend_plan`) or token-volume math (`estimate_cost`). | `track`, `max_monthly_usd`, `ids`, `limit` |
-| `recommend_plan` | Which plan, subscription or BYOK API fits a budget, workload or tool set. | Raw plan-ID lookup (`compare_plans`) or monthly API cost (`estimate_cost`). | `monthly_budget_usd`, `workload`, `tools_used`, `free_only`, `limit` |
+| `recommend_plan` | Which plan or BYOK API fits a budget, workload or tools, including two-leg stacks and local Ollama alternatives. | Single-model route lookup (`find_model_routes`) or custom token math (`estimate_cost`). | `monthly_budget_usd`, `workload`, `tools_used`, `free_only`, `local_vram_gb`, `limit` |
 | `estimate_cost` | Monthly LLM API cost, or whether a flat plan ($18–$100) beats pay-per-token. | Browsing plans or promos (`compare_plans`, `get_active_deals`). | `preset`, `input_m_tokens`, `output_m_tokens`, `cache_pct`, `discount_pct`, `rate_ids` |
-| `what_changed` | What changed since a date, which offers are new/expired, or whether a price is current. | Listing all active deals; use `get_active_deals`. | `since`, `record_type`, `provider`, `limit` |
+| `what_changed` | What changed since a date, or a personalized watchlist digest. | Listing all active deals; use `get_active_deals`. | `since`, `record_type`, `provider`, `watchlist`, `limit` |
 | `get_value_benchmarks` | Which model or plan leads the distilled value boards. | Full plan pricing or deals (`compare_plans`, `get_active_deals`). | `board_id` |
 | `get_kol_field_notes` | Practitioner reports, Hacker News sentiment and field notes. | Official pricing, deals or benchmarks (`compare_plans`, `get_active_deals`, `get_value_benchmarks`). | `topic_plan_id`, `sentiment`, `limit` |
+
+## OpenAPI 3.1 & CLI
+
+- REST base: `https://mcp.llmworth.com/api/v2`
+- OpenAPI: `https://mcp.llmworth.com/openapi.json`
+- CLI: `npx -y llmworth-mcp route deepseek`, `npx -y llmworth-mcp deals`, `npx -y llmworth-mcp recommend 30`
 
 ## Data Provenance & Safety
 

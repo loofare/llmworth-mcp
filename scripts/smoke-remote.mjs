@@ -8,7 +8,18 @@ const url = new URL(process.argv[2] ?? 'https://mcp.llmworth.com/mcp');
 const metaResponse = await selftestFetch(new URL('/', url), { headers: { Accept: 'application/json' } });
 assert.equal(metaResponse.status, 200, `metadata endpoint returned ${metaResponse.status}`);
 const metadata = await metaResponse.json();
-assert.equal(metadata.tools?.length, 7, 'metadata endpoint must list 7 tools');
+assert.equal(metadata.tools?.length, 8, 'metadata endpoint must list 8 tools');
+assert.equal(metadata.openapi, 'https://mcp.llmworth.com/openapi.json');
+const openapi = await selftestFetch(new URL('/openapi.json', url), { headers: { Accept: 'application/json' } });
+assert.equal(openapi.status, 200, 'openapi endpoint failed');
+const schema = await openapi.json();
+assert.equal(schema.openapi, '3.1.0');
+assert.ok(schema.paths['/api/v2/model-routes']?.get, 'missing model-routes path');
+const rest = await selftestFetch(new URL('/api/v2/model-routes?model_query=deepseek', url), { headers: { Accept: 'application/json' } });
+assert.equal(rest.status, 200, 'v2 model-routes failed');
+const restData = await rest.json();
+assert.equal(restData.matched, true);
+assert.ok(restData.models.length >= 1);
 const plans = JSON.parse(readFileSync(new URL('../../../src/data/plans.json', import.meta.url), 'utf8')).items;
 const plansById = new Map(plans.map((plan) => [plan.id, plan]));
 
@@ -19,6 +30,7 @@ const client = new Client(SELFTEST_CLIENT_INFO);
 await client.connect(transport);
 
 const toolNames = [
+  'find_model_routes',
   'get_active_deals',
   'compare_plans',
   'recommend_plan',
@@ -28,7 +40,7 @@ const toolNames = [
   'get_kol_field_notes',
 ];
 const listed = await client.listTools();
-assert.equal(listed.tools.length, 7, `expected 7 tools, got ${listed.tools.length}`);
+assert.equal(listed.tools.length, 8, `expected 8 tools, got ${listed.tools.length}`);
 assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), [...toolNames].sort());
 
 const call = async (name, args = {}) => {
@@ -41,6 +53,8 @@ const call = async (name, args = {}) => {
   return data;
 };
 
+const routes = await call('find_model_routes', { model_query: 'deepseek' });
+assert.equal(routes.matched, true);
 const compare = await call('compare_plans', { ids: ['bolt-pro', 'deepseek-flash', 'zai-coding-pro'] });
 const bolt = compare.items.find((item) => item.id === 'bolt-pro');
 const deepseek = compare.items.find((item) => item.id === 'deepseek-flash');

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -17,6 +18,7 @@ const client = new Client(SELFTEST_CLIENT_INFO);
 await client.connect(transport);
 
 const toolNames = [
+  'find_model_routes',
   'get_active_deals',
   'compare_plans',
   'recommend_plan',
@@ -26,7 +28,7 @@ const toolNames = [
   'get_kol_field_notes',
 ];
 const listed = await client.listTools();
-assert.equal(listed.tools.length, 7, `expected 7 tools, got ${listed.tools.length}`);
+assert.equal(listed.tools.length, 8, `expected 8 tools, got ${listed.tools.length}`);
 assert.deepEqual(listed.tools.map((t) => t.name).sort(), [...toolNames].sort());
 for (const tool of listed.tools) {
   assert.ok(tool.description, `${tool.name}: missing description`);
@@ -101,6 +103,35 @@ for (const rate of RATES) {
   const expected = round2(estimate(rate, preset.inputM, preset.outputM, preset.cachePct, preset.discountPct));
   assert.equal(actual.monthly_cost_usd, expected, `${rate.id}: ${actual.monthly_cost_usd} != ${expected}`);
 }
+
+const routes = await call('find_model_routes', { model_query: 'deepseek', workload_preset: 'agent', local_vram_gb: 24 });
+responses.push(routes);
+assert.equal(routes.matched, true);
+assert.ok(routes.models.length >= 1);
+assert.ok(routes.models[0].tracks.api.some((row) => row.estimate_usd !== null));
+assert.ok(routes.models[0].tracks.local_ollama.every((row) => typeof row.fits_local_vram === 'boolean'));
+
+const stack = await call('recommend_plan', { monthly_budget_usd: 30, tools_used: ['Claude Code'] });
+responses.push(stack);
+assert.ok(stack.recommended_stack, 'expected recommended_stack for a $30 Claude Code buyer');
+assert.equal(stack.recommended_stack.monthly_total_usd, 27);
+
+const graded = await call('get_active_deals', { limit: 3 });
+responses.push(graded);
+assert.ok(graded.items.every((deal) => ['free_tier', 'flash_steal', 'solid_discount'].includes(deal.deal_grade)));
+assert.ok(graded.items.every((deal) => typeof deal.skip_if === 'string'));
+
+const watch = await call('what_changed', { since: '2026-12-07', watchlist: ['DeepSeek'] });
+responses.push(watch);
+assert.ok(Array.isArray(watch.entries));
+
+const cli = spawnSync(process.execPath, ['dist/index.js', 'route', 'deepseek'], {
+  cwd: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
+  env: { ...process.env, LLMWORTH_API_BASE: 'http://localhost:4321/api/v1' },
+  encoding: 'utf8',
+});
+assert.equal(cli.status, 0, `CLI route failed: ${cli.stderr}`);
+assert.ok(cli.stdout.includes('"matched": true'), 'CLI route did not return matched model JSON');
 
 const changed = await call('what_changed', { since: '2026-12-07' });
 responses.push(changed);

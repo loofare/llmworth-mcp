@@ -169,6 +169,78 @@ export interface BestForGuide {
   llmworth_url: string;
 }
 
+
+export interface ModelApiRoute {
+  plan_id: string;
+  provider: string;
+  provider_tier: 'official' | 'verified_cloud';
+  display_rate: string;
+  input_per_1m_usd: number | null;
+  output_per_1m_usd: number | null;
+  cache_note: string;
+  discount_or_fee: string;
+  est_agent_60m_12m_uncached_usd: number | null;
+  weight_fidelity: 'official_api' | 'verified_cloud_host' | 'gateway_routed';
+  context_note: string;
+  privacy_note: string;
+  source_url: string;
+  verified_at: string;
+}
+export interface ModelSubscriptionRoute {
+  plan_id: string;
+  provider: string;
+  provider_tier: 'official' | 'coding_subscription';
+  monthly_usd: number | null;
+  price_display: string;
+  quota_note: string;
+  compatible_tools: string[];
+  breakeven_note: string;
+  status: 'active' | 'unverified';
+  source_url: string;
+  verified_at: string;
+}
+export interface ModelFreeRoute {
+  plan_id?: string;
+  deal_id?: string;
+  provider: string;
+  offer: string;
+  hard_limit: string;
+  expires_at: string | null;
+  source_url: string;
+  verified_at: string;
+}
+export interface ModelLocalRoute {
+  availability: 'exact_open_weights' | 'distilled_or_smaller_family' | 'closed_weight_closest_open';
+  ollama_tag: string;
+  download_gb: number;
+  min_ram_note: string;
+  honest_caveat: string;
+  source_url: string;
+  verified_at: string;
+}
+export interface ModelRouteRecord {
+  slug: string;
+  model_name: string;
+  family: string;
+  aliases: string[];
+  title: string;
+  description: string;
+  h1: string;
+  direct_answer: string;
+  cheapest_verified_summary: string;
+  tracks: {
+    api: ModelApiRoute[];
+    subscriptions: ModelSubscriptionRoute[];
+    free_trials: ModelFreeRoute[];
+    local_ollama: ModelLocalRoute[];
+  };
+  section_headings: Record<string, string>;
+  verdict_bullets: string[];
+  faqs: { q: string; a: string }[];
+  related: { label: string; href: string }[];
+}
+export interface ModelsFile { updated_at: string; schema_version: string; items: ModelRouteRecord[] }
+
 export const plansFile = () => getJson<{ updated_at: string; items: Plan[] }>('plans.json');
 export const dealsFile = () => getJson<{ updated_at: string; items: Deal[] }>('deals.json');
 export const benchmarksFile = () =>
@@ -178,12 +250,15 @@ export const changesFile = () => getJson<{ updated_at: string; items: ChangeEntr
 export const costModelFile = () => getJson<CostModelFile>('cost-model.json');
 export const bestForFile = () =>
   getJson<{ updated_at: string; guides: BestForGuide[] }>('best-for.json');
+export const modelsFile = () => getJson<ModelsFile>('models.json');
 
-export function outboundUrl(item: Pick<Plan | Deal, 'id' | 'action_url' | 'link_type'>): string | null {
-  return item.link_type === 'official' ? `https://llmworth.com/go/${item.id}/mcp` : null;
+export type OutboundChannel = 'mcp' | 'openapi';
+
+export function outboundUrl(item: Pick<Plan | Deal, 'id' | 'action_url' | 'link_type'>, channel: OutboundChannel = 'mcp'): string | null {
+  return item.link_type === 'official' ? `https://llmworth.com/go/${item.id}/${channel}` : null;
 }
 
-export function citeItem(item: Plan | Deal) {
+export function citeItem(item: Plan | Deal, channel: OutboundChannel = 'mcp') {
   const isPlan = 'plan_name' in item;
   const monthly = isPlan ? item.monthly_usd : null;
   const input = isPlan ? item.input_per_1m_usd : null;
@@ -218,7 +293,7 @@ export function citeItem(item: Plan | Deal) {
     source_url: item.source_url,
     verified_at: item.verified_at,
     last_checked_at: item.last_checked_at ?? null,
-    action_url: outboundUrl(item),
+    action_url: outboundUrl(item, channel),
     official_url: item.link_type === 'official' ? item.action_url : null,
     llmworth_url: item.llmworth_url,
     price_note,

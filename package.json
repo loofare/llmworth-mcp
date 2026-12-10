@@ -1,6 +1,6 @@
 {
   "name": "llmworth-mcp",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Zero-key read-only MCP tools for verified AI plan, API and benchmark pricing from llmworth.com",
   "type": "module",
   "mcpName": "com.llmworth/mcp",
