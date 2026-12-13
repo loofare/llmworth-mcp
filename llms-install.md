@@ -19,6 +19,7 @@ Add the following entry to your MCP settings (`cline_mcp_settings.json`, `.mcp.j
         "find_model_routes",
         "get_active_deals",
         "compare_plans",
+        "compare_multimodal_pricing",
         "recommend_plan",
         "estimate_cost",
         "what_changed",
@@ -45,6 +46,7 @@ If the host prefers a local stdio process:
         "find_model_routes",
         "get_active_deals",
         "compare_plans",
+        "compare_multimodal_pricing",
         "recommend_plan",
         "estimate_cost",
         "what_changed",
@@ -58,6 +60,6 @@ If the host prefers a local stdio process:
 
 ## Verification
 
-1. Confirm all 8 read-only tools are registered: `find_model_routes`, `get_active_deals`, `compare_plans`, `recommend_plan`, `estimate_cost`, `what_changed`, `get_value_benchmarks`, `get_kol_field_notes`.
-2. Call `find_model_routes` with `{"model_query": "deepseek"}` or `get_active_deals` with `{"limit": 3}`.
+1. Confirm all 9 read-only tools are registered: `find_model_routes`, `get_active_deals`, `compare_plans`, `compare_multimodal_pricing`, `recommend_plan`, `estimate_cost`, `what_changed`, `get_value_benchmarks`, `get_kol_field_notes`.
+2. Call `find_model_routes` with `{"model_query": "deepseek"}`, `compare_multimodal_pricing` with `{"modality": "tts"}`, or `get_active_deals` with `{"limit": 3}`.
 3. Verify the response contains official `source_url` and `verified_at` dates. No secrets or write permissions are needed.

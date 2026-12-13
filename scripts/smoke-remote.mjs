@@ -8,18 +8,25 @@ const url = new URL(process.argv[2] ?? 'https://mcp.llmworth.com/mcp');
 const metaResponse = await selftestFetch(new URL('/', url), { headers: { Accept: 'application/json' } });
 assert.equal(metaResponse.status, 200, `metadata endpoint returned ${metaResponse.status}`);
 const metadata = await metaResponse.json();
-assert.equal(metadata.tools?.length, 8, 'metadata endpoint must list 8 tools');
+assert.equal(metadata.tools?.length, 9, 'metadata endpoint must list 9 tools');
 assert.equal(metadata.openapi, 'https://mcp.llmworth.com/openapi.json');
 const openapi = await selftestFetch(new URL('/openapi.json', url), { headers: { Accept: 'application/json' } });
 assert.equal(openapi.status, 200, 'openapi endpoint failed');
 const schema = await openapi.json();
 assert.equal(schema.openapi, '3.1.0');
 assert.ok(schema.paths['/api/v2/model-routes']?.get, 'missing model-routes path');
+assert.equal(Object.keys(schema.paths).length, 7, 'openapi must list 7 paths');
+assert.ok(schema.paths['/api/v2/multimodal']?.get, 'missing multimodal path');
 const rest = await selftestFetch(new URL('/api/v2/model-routes?model_query=deepseek', url), { headers: { Accept: 'application/json' } });
 assert.equal(rest.status, 200, 'v2 model-routes failed');
 const restData = await rest.json();
 assert.equal(restData.matched, true);
 assert.ok(restData.models.length >= 1);
+const mediaRest = await selftestFetch(new URL('/api/v2/multimodal?modality=tts&model_or_provider=kokoro', url), { headers: { Accept: 'application/json' } });
+assert.equal(mediaRest.status, 200, 'v2 multimodal failed');
+const mediaData = await mediaRest.json();
+assert.equal(mediaData.items.length, 2);
+assert.ok(mediaData.items.every((item) => item.action_url.endsWith('/openapi')));
 const plans = JSON.parse(readFileSync(new URL('../../../src/data/plans.json', import.meta.url), 'utf8')).items;
 const plansById = new Map(plans.map((plan) => [plan.id, plan]));
 
@@ -33,6 +40,7 @@ const toolNames = [
   'find_model_routes',
   'get_active_deals',
   'compare_plans',
+  'compare_multimodal_pricing',
   'recommend_plan',
   'estimate_cost',
   'what_changed',
@@ -40,7 +48,7 @@ const toolNames = [
   'get_kol_field_notes',
 ];
 const listed = await client.listTools();
-assert.equal(listed.tools.length, 8, `expected 8 tools, got ${listed.tools.length}`);
+assert.equal(listed.tools.length, 9, `expected 8 tools, got ${listed.tools.length}`);
 assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), [...toolNames].sort());
 
 const call = async (name, args = {}) => {
@@ -69,6 +77,11 @@ assert.equal(bolt.price_basis, 'monthly');
 assert.equal(deepseek.price_basis, 'per_token');
 assert.equal(zaiPro.price_note, 'Not publicly disclosed');
 
+const multimodal = await call('compare_multimodal_pricing', { modality: 'tts', workload_units: 100000 });
+assert.ok(multimodal.items.length >= 10, 'multimodal items missing');
+assert.ok(multimodal.cross_router_arbitrage.length >= 2, 'cross-router groups missing');
+assert.ok(multimodal.items.every((item) => item.action_url.endsWith('/mcp')), 'multimodal action_url is not /mcp');
+
 const estimate = await call('estimate_cost', { preset: 'agent' });
 assert.ok(estimate.rates.length >= 8, 'estimate_cost did not return all rates');
 const recommendations = await call('recommend_plan', { tools_used: ['Claude Code'], monthly_budget_usd: 20 });
@@ -81,6 +94,7 @@ console.log(JSON.stringify({
   tools: listed.tools.length,
   compareItems: compare.items.length,
   estimateRows: estimate.rates.length,
+  multimodalItems: multimodal.items.length,
   recommendations: recommendations.recommendations.length,
   changes: changes.entries.length,
   trackingParams: 'none',

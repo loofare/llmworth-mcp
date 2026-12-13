@@ -6,23 +6,11 @@ Zero-key, read-only MCP tools for verified AI plan and API pricing from [llmwort
 
 ## Install & Connect
 
-### Claude Code (1-command hosted HTTP)
-
-```bash
-claude mcp add --transport http llmworth https://mcp.llmworth.com/mcp
-```
-
-### Cursor (one-click install)
-
-[Install in Cursor](https://llmworth.com/mcp) or use `cursor://anysphere.cursor-deeplink/mcp/install?name=llmworth&config=eyJ1cmwiOiJodHRwczovL21jcC5sbG13b3J0aC5jb20vbWNwIn0%3D`
-
-### Stdio (`npx`)
-
 ```bash
 npx -y llmworth-mcp
 ```
 
-Claude Desktop / Cursor / Cline (`stdio`):
+Claude Desktop / Cursor:
 
 ```json
 {
@@ -67,6 +55,7 @@ Local source package:
 | `find_model_routes` | Where one model is cheapest across API, plans, free tiers and Ollama. | General catalog browsing (`compare_plans`) or custom token math (`estimate_cost`). | `model_query`, `workload_preset`, `allow_third_party_cloud`, `local_vram_gb`, `compatible_tool` |
 | `get_active_deals` | Which AI coding plans or LLM API deals are active, free, discounted or expiring. | Past price changes or expired deals; use `what_changed`. | `provider`, `category`, `limit` |
 | `compare_plans` | Browsing plans/API rates by track or budget, or inspecting specific plan IDs side by side. | Scenario recommendations (`recommend_plan`) or token-volume math (`estimate_cost`). | `track`, `max_monthly_usd`, `ids`, `limit` |
+| `compare_multimodal_pricing` | AI voice/multimodal API comparison, character/hour/minute bills, Kokoro/Whisper/ElevenLabs/Deepgram/Cartesia/OpenAI rates. | Text LLM coding plans; use `find_model_routes`. | `modality`, `model_or_provider`, `workload_units`, `mode`, `commercial_only`, `max_normalized_usd`, `limit` |
 | `recommend_plan` | Which plan or BYOK API fits a budget, workload or tools, including two-leg stacks and local Ollama alternatives. | Single-model route lookup (`find_model_routes`) or custom token math (`estimate_cost`). | `monthly_budget_usd`, `workload`, `tools_used`, `free_only`, `local_vram_gb`, `limit` |
 | `estimate_cost` | Monthly LLM API cost, or whether a flat plan ($18–$100) beats pay-per-token. | Browsing plans or promos (`compare_plans`, `get_active_deals`). | `preset`, `input_m_tokens`, `output_m_tokens`, `cache_pct`, `discount_pct`, `rate_ids` |
 | `what_changed` | What changed since a date, or a personalized watchlist digest. | Listing all active deals; use `get_active_deals`. | `since`, `record_type`, `provider`, `watchlist`, `limit` |
@@ -76,8 +65,8 @@ Local source package:
 ## OpenAPI 3.1 & CLI
 
 - REST base: `https://mcp.llmworth.com/api/v2`
-- OpenAPI: `https://mcp.llmworth.com/openapi.json`
-- CLI: `npx -y llmworth-mcp route deepseek`, `npx -y llmworth-mcp deals`, `npx -y llmworth-mcp recommend 30`
+- OpenAPI: `https://mcp.llmworth.com/openapi.json` (7 paths incl. `/api/v2/multimodal`)
+- CLI: `npx -y llmworth-mcp route deepseek`, `npx -y llmworth-mcp deals`, `npx -y llmworth-mcp recommend 30`, `npx -y llmworth-mcp media tts`
 
 ## Data Provenance & Safety
 

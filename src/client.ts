@@ -96,7 +96,7 @@ export interface KolNote {
 
 export interface ChangeEntry {
   date: string;
-  record_type: 'plan' | 'deal' | 'source_page';
+  record_type: 'plan' | 'deal' | 'multimodal' | 'source_page';
   record_id: string;
   field: string;
   old: unknown;
@@ -240,6 +240,58 @@ export interface ModelRouteRecord {
   related: { label: string; href: string }[];
 }
 export interface ModelsFile { updated_at: string; schema_version: string; items: ModelRouteRecord[] }
+export interface MultimodalNormalized {
+  standard_unit_label: string;
+  normalized_usd: number | null;
+  secondary_label?: string;
+  secondary_usd?: number | null;
+  basis: 'exact_from_official_unit' | 'estimated_with_declared_assumption' | 'not_publicly_disclosed';
+  assumption: string;
+}
+export interface MultimodalItem {
+  id: string;
+  modality: 'tts' | 'asr' | 'realtime_voice' | 'video' | 'image' | 'doc_parse' | 'gpu';
+  canonical_model_id: string;
+  provider: string;
+  provider_tier: 'official' | 'verified_cloud' | 'voice_platform';
+  model_name: string;
+  mode: 'sync' | 'batch' | 'streaming' | 'realtime' | 'subscription';
+  raw_pricing: {
+    unit_type: string;
+    unit_price_usd: number | null;
+    price_display: string;
+    free_tier_note: string;
+    add_on_notes: string;
+    effective_per_min_usd?: number | null;
+  };
+  developer_gotchas: {
+    commercial_rights: 'commercial_ok' | 'paid_tier_only' | 'non_commercial_free' | 'attribution_required' | 'unverified';
+    commercial_note: string;
+    watermark: 'none' | 'free_tier_only' | 'visible_or_synthid' | 'unverified';
+    concurrency_note: string;
+    privacy: 'zero_retention' | 'no_train_paid' | 'trains_on_free' | 'unverified';
+    privacy_note: string;
+    billing_trap: string;
+  };
+  status: string;
+  source_url: string;
+  action_url: string;
+  link_type: string;
+  is_sponsored: boolean;
+  verified_at: string;
+  last_checked_at?: string;
+  llmworth_url: string;
+  normalized: MultimodalNormalized;
+}
+export interface MultimodalFile {
+  schema_version: string;
+  updated_at: string;
+  license: string;
+  count: number;
+  assumptions: { tts_chars_per_min: number; asr_standard_hours: number; realtime_standard_minutes: number };
+  items: MultimodalItem[];
+}
+
 
 export const plansFile = () => getJson<{ updated_at: string; items: Plan[] }>('plans.json');
 export const dealsFile = () => getJson<{ updated_at: string; items: Deal[] }>('deals.json');
@@ -251,6 +303,7 @@ export const costModelFile = () => getJson<CostModelFile>('cost-model.json');
 export const bestForFile = () =>
   getJson<{ updated_at: string; guides: BestForGuide[] }>('best-for.json');
 export const modelsFile = () => getJson<ModelsFile>('models.json');
+export const multimodalFile = () => getJson<MultimodalFile>('multimodal.json');
 
 export type OutboundChannel = 'mcp' | 'openapi';
 

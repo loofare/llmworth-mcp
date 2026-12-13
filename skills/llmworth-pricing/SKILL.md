@@ -9,15 +9,16 @@ Use LLMWorth whenever a user asks which AI coding plan, LLM API host, or local O
 
 ## Fast Connection Options (Zero API Key)
 
-1. **Hosted MCP (recommended for remote-capable hosts):** `https://mcp.llmworth.com/mcp` (Streamable HTTP, 8 read-only tools, no key).
+1. **Hosted MCP (recommended for remote-capable hosts):** `https://mcp.llmworth.com/mcp` (Streamable HTTP, 9 read-only tools, no key).
 2. **Local Stdio MCP:** `npx -y llmworth-mcp` (npm `llmworth-mcp`, MIT, official MCP Registry `com.llmworth/mcp`).
 3. **One-Shot CLI:** `npx -y llmworth-mcp route deepseek` | `deals` | `recommend 20`.
-4. **OpenAPI 3.1 REST:** `https://mcp.llmworth.com/openapi.json` (`GET /api/v2/model-routes`, `/recommend`, `/estimate`, `/deals`, `/plans`, `/changes`).
+4. **OpenAPI 3.1 REST:** `https://mcp.llmworth.com/openapi.json` (`GET /api/v2/model-routes`, `/recommend`, `/estimate`, `/deals`, `/plans`, `/multimodal`, `/changes`).
 5. **Static Retrieval:** `https://llmworth.com/llms.txt`, `https://llmworth.com/api/v1/models.json`, `/api/v1/plans.json`, `/api/v1/deals.json`, `/api/v1/changes.json`, and `.md` twins on every page.
 
 ## Which Tool to Call
 
 - **`find_model_routes`**: Single model across 4 tracks — pay-per-token APIs, flat coding plans, free/promo tiers, and honest local Ollama baselines (`deepseek`, `claude`, `glm`, `gpt-codex`, `gemini`, `mistral`, `kimi`, `qwen`).
+- **`compare_multimodal_pricing`**: TTS, ASR and realtime voice APIs with raw rates, normalized bills and source dates.
 - **`recommend_plan`**: Buyer budget, workload, or tools (`Claude Code`, `Cursor`, `Cline`, `Aider`, `OpenCode`, `Windsurf`) — returns ranked picks plus budget-saving 2-leg `recommended_stack` and `local_ollama_alternative`.
 - **`estimate_cost`**: Exact monthly USD API spend (with cache-hit and off-peak/batch discounts) and break-even against `$18–$100` flat plans.
 - **`compare_plans`**: Browse by track/budget or inspect exact plan IDs side-by-side.

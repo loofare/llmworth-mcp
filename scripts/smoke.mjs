@@ -21,6 +21,7 @@ const toolNames = [
   'find_model_routes',
   'get_active_deals',
   'compare_plans',
+  'compare_multimodal_pricing',
   'recommend_plan',
   'estimate_cost',
   'what_changed',
@@ -28,7 +29,7 @@ const toolNames = [
   'get_kol_field_notes',
 ];
 const listed = await client.listTools();
-assert.equal(listed.tools.length, 8, `expected 8 tools, got ${listed.tools.length}`);
+assert.equal(listed.tools.length, 9, `expected 8 tools, got ${listed.tools.length}`);
 assert.deepEqual(listed.tools.map((t) => t.name).sort(), [...toolNames].sort());
 for (const tool of listed.tools) {
   assert.ok(tool.description, `${tool.name}: missing description`);
@@ -93,6 +94,12 @@ const explicit = await call('estimate_cost', { input_m_tokens: 10, output_m_toke
 responses.push(explicit);
 assert.equal(explicit.inputs_used.cache_pct, 0);
 assert.equal(explicit.inputs_used.discount_pct, 0);
+
+const multimodal = await call('compare_multimodal_pricing', { modality: 'tts', workload_units: 100000 });
+assert.ok(multimodal.items.length >= 10, 'multimodal items missing');
+assert.ok(multimodal.cross_router_arbitrage.length >= 2, 'cross-router groups missing');
+assert.ok(multimodal.items.every((item) => item.action_url.startsWith('https://llmworth.com/go/') && item.action_url.endsWith('/mcp')), 'multimodal action_url is not /go/.../mcp');
+assert.ok(multimodal.items.every((item) => !item.action_url.includes('?')), 'multimodal action_url has query params');
 
 const cost = await call('estimate_cost', { preset: 'agent' });
 responses.push(cost);
@@ -163,6 +170,7 @@ console.log(JSON.stringify({
   compareItems: compare.items.length,
   recommendations: recommend.recommendations.length,
   estimateRows: cost.rates.length,
+  multimodalItems: multimodal.items.length,
   changes: changed.entries.length,
   trackingParams: 'none',
   status: 'PASS',

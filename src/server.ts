@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { payload } from './client.js';
 import {
+  runCompareMultimodal,
   runComparePlans,
   runEstimateCost,
   runFindModelRoutes,
@@ -136,11 +137,26 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
   );
 
   register(
+    'compare_multimodal_pricing',
+    'Call when a user compares AI voice APIs (TTS, ASR, realtime voice) or multimodal routes, calculates character/hour/minute bills, or checks Kokoro, Whisper, ElevenLabs, Deepgram, Cartesia or OpenAI rates. Returns raw rates, normalized cost, commercial/privacy gotchas and source_url. Do not use for text LLM coding plans — use find_model_routes.',
+    {
+      modality: z.enum(['tts', 'asr', 'realtime_voice', 'video', 'image', 'doc_parse', 'gpu']).optional().describe('Voice/multimodal modality filter: tts, asr, realtime_voice, video, image, doc_parse or gpu.'),
+      model_or_provider: z.string().optional().describe('Case-insensitive substring match on id, canonical model, provider or model name, e.g. "kokoro" or "Deepgram".'),
+      workload_units: z.number().nonnegative().optional().describe('Optional volume: chars for tts, hours for asr, minutes for realtime_voice.'),
+      mode: z.enum(['sync', 'batch', 'streaming', 'realtime', 'subscription']).optional().describe('Billing mode filter.'),
+      commercial_only: z.boolean().optional().describe('Set true to return only commercial_ok PAYG routes and exclude non-commercial/paid-tier-only traps.'),
+      max_normalized_usd: z.number().nonnegative().optional().describe('Maximum normalized unit price in USD (excludes null/token-only routes).'),
+      limit: z.number().int().min(1).max(50).optional().describe('Maximum routes (1-50, default 20).'),
+    },
+    async (args) => payload(await runCompareMultimodal(args, 'mcp')),
+  );
+
+  register(
     'what_changed',
     'Call when a user asks what changed in AI plan or API pricing since a date, or wants a watchlist digest. Reads the timestamped ledger from 2026-12-07; source_page entries are pending review, not confirmed price changes. Do not use for all active deals — use get_active_deals.',
     {
       since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('Inclusive UTC start date YYYY-MM-DD, e.g. "2026-12-07".'),
-      record_type: z.enum(['plan', 'deal', 'source_page']).optional().describe('Filter by entry type.'),
+      record_type: z.enum(['plan', 'deal', 'multimodal', 'source_page']).optional().describe('Filter by entry type.'),
       provider: z.string().optional().describe('Exact provider name.'),
       watchlist: z.array(z.string()).max(20).optional().describe('Keywords matched against record_id, provider, name or source_url.'),
       limit: z.number().int().min(1).max(100).optional().describe('Maximum entries (1-100, default 50).'),

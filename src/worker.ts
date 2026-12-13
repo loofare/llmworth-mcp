@@ -1,6 +1,7 @@
 import { VERSION } from './version.js';
 import { createServer, type ServerEvent } from './server.js';
 import {
+  runCompareMultimodal,
   runComparePlans,
   runEstimateCost,
   runFindModelRoutes,
@@ -21,6 +22,7 @@ const TOOLS = [
   'find_model_routes',
   'get_active_deals',
   'compare_plans',
+  'compare_multimodal_pricing',
   'get_value_benchmarks',
   'get_kol_field_notes',
   'recommend_plan',
@@ -123,6 +125,9 @@ const OPENAPI = {
     '/api/v2/plans': { get: { operationId: 'compare_plans', summary: 'Browse plans or compare plan IDs', 'x-openai-isConsequential': false, parameters: [
       { name: 'track', in: 'query', schema: { type: 'string' } }, { name: 'max_monthly_usd', in: 'query', schema: { type: 'number' } }, { name: 'ids', in: 'query', schema: { type: 'string' } }, { name: 'limit', in: 'query', schema: { type: 'integer' } },
     ], responses: { '200': { description: 'Plans' }, '400': { description: 'Invalid query' } } } },
+    '/api/v2/multimodal': { get: { operationId: 'compare_multimodal_pricing', summary: 'Compare TTS, ASR and realtime voice routes', 'x-openai-isConsequential': false, parameters: [
+      { name: 'modality', in: 'query', schema: { type: 'string', enum: ['tts', 'asr', 'realtime_voice', 'video', 'image', 'doc_parse', 'gpu'] } }, { name: 'model_or_provider', in: 'query', schema: { type: 'string' } }, { name: 'workload_units', in: 'query', schema: { type: 'number' } }, { name: 'mode', in: 'query', schema: { type: 'string' } }, { name: 'commercial_only', in: 'query', schema: { type: 'boolean' } }, { name: 'max_normalized_usd', in: 'query', schema: { type: 'number' } }, { name: 'limit', in: 'query', schema: { type: 'integer' } },
+    ], responses: { '200': { description: 'Multimodal routes' }, '400': { description: 'Invalid query' } } } },
     '/api/v2/changes': { get: { operationId: 'what_changed', summary: 'Read the price-change ledger', 'x-openai-isConsequential': false, parameters: [
       { name: 'since', in: 'query', schema: { type: 'string', format: 'date' } }, { name: 'record_type', in: 'query', schema: { type: 'string' } }, { name: 'provider', in: 'query', schema: { type: 'string' } }, { name: 'watchlist', in: 'query', schema: { type: 'string' } }, { name: 'limit', in: 'query', schema: { type: 'integer' } },
     ], responses: { '200': { description: 'Change entries' }, '400': { description: 'Invalid query' } } } },
@@ -132,7 +137,7 @@ const OPENAPI = {
 async function handleRest(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
   const params = url.searchParams;
   const route = url.pathname;
-  const op = route === '/api/v2/model-routes' ? 'find_model_routes' : route === '/api/v2/recommend' ? 'recommend_plan' : route === '/api/v2/estimate' ? 'estimate_cost' : route === '/api/v2/deals' ? 'get_active_deals' : route === '/api/v2/plans' ? 'compare_plans' : route === '/api/v2/changes' ? 'what_changed' : null;
+  const op = route === '/api/v2/model-routes' ? 'find_model_routes' : route === '/api/v2/recommend' ? 'recommend_plan' : route === '/api/v2/estimate' ? 'estimate_cost' : route === '/api/v2/deals' ? 'get_active_deals' : route === '/api/v2/plans' ? 'compare_plans' : route === '/api/v2/multimodal' ? 'compare_multimodal_pricing' : route === '/api/v2/changes' ? 'what_changed' : null;
   if (!op) return json({ error: 'Not found' }, 404, 'no-store');
   const started = Date.now();
   let args: Record<string, unknown> = {};
@@ -166,12 +171,22 @@ async function handleRest(request: Request, env: Env, ctx: ExecutionContext, url
       const track = params.get('track');
       if (track && !['coding_plan','api_inference','consumer_baseline'].includes(track)) return bad('invalid track');
       args = { track: track ?? undefined, max_monthly_usd: max, ids: list(params, 'ids'), limit };
+    } else if (route === '/api/v2/multimodal') {
+      const modality = params.get('modality');
+      if (modality && !['tts','asr','realtime_voice','video','image','doc_parse','gpu'].includes(modality)) return bad('invalid modality');
+      const mode = params.get('mode');
+      if (mode && !['sync','batch','streaming','realtime','subscription'].includes(mode)) return bad('invalid mode');
+      const units = num(params, 'workload_units'); if (units === null) return bad('workload_units must be a number');
+      const max = num(params, 'max_normalized_usd'); if (max === null) return bad('max_normalized_usd must be a number');
+      const limit = num(params, 'limit'); if (limit === null) return bad('limit must be a number');
+      const commercial = bool(params, 'commercial_only'); if (commercial === null) return bad('commercial_only must be true or false');
+      args = { modality: modality ?? undefined, model_or_provider: params.get('model_or_provider') ?? undefined, workload_units: units, mode: mode ?? undefined, commercial_only: commercial, max_normalized_usd: max, limit };
     } else {
       const since = params.get('since') ?? '2026-12-07';
       if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) return bad('since must be YYYY-MM-DD');
       const limit = num(params, 'limit'); if (limit === null) return bad('limit must be a number');
       const recordType = params.get('record_type');
-      if (recordType && !['plan','deal','source_page'].includes(recordType)) return bad('invalid record_type');
+      if (recordType && !['plan','deal','multimodal','source_page'].includes(recordType)) return bad('invalid record_type');
       args = { since, record_type: recordType ?? undefined, provider: params.get('provider') ?? undefined, watchlist: list(params, 'watchlist'), limit };
     }
 
@@ -180,6 +195,7 @@ async function handleRest(request: Request, env: Env, ctx: ExecutionContext, url
       : route === '/api/v2/estimate' ? await runEstimateCost(args as any, 'openapi')
       : route === '/api/v2/deals' ? await runGetActiveDeals(args as any, 'openapi')
       : route === '/api/v2/plans' ? await runComparePlans(args as any, 'openapi')
+      : route === '/api/v2/multimodal' ? await runCompareMultimodal(args as any, 'openapi')
       : await runWhatChanged(args as any, 'openapi');
     recordEvent(env, ctx, request, { event: 'openapi_call', tool: op, args: trimArgs(args), ok: true, ms: Date.now() - started });
     return json(result);

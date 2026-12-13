@@ -7,6 +7,7 @@ import {
   costModelFile,
   dealsFile,
   modelsFile,
+  multimodalFile,
   notesFile,
   outboundUrl,
   plansFile,
@@ -15,6 +16,7 @@ import {
   type Deal,
   type ModelLocalRoute,
   type ModelRouteRecord,
+  type MultimodalItem,
   type Plan,
 } from './client.js';
 
@@ -43,9 +45,20 @@ export interface ActiveDealsArgs {
   limit?: number;
 }
 
+
+export interface CompareMultimodalArgs {
+  modality?: 'tts' | 'asr' | 'realtime_voice' | 'video' | 'image' | 'doc_parse' | 'gpu';
+  model_or_provider?: string;
+  workload_units?: number;
+  mode?: 'sync' | 'batch' | 'streaming' | 'realtime' | 'subscription';
+  commercial_only?: boolean;
+  max_normalized_usd?: number;
+  limit?: number;
+}
+
 export interface WhatChangedArgs {
   since: string;
-  record_type?: 'plan' | 'deal' | 'source_page';
+  record_type?: 'plan' | 'deal' | 'multimodal' | 'source_page';
   provider?: string;
   watchlist?: string[];
   limit?: number;
@@ -288,6 +301,75 @@ export async function runGetActiveDeals(args: ActiveDealsArgs, channel: Channel 
       return { ...citeItem(deal, channel), deal_grade, skip_if: notes.join(' ') || 'No special expiry or prepayment caveat in the verified row.' };
     });
   return citedResponse({ items, partner_offers: [], note: 'Official links only. An empty partner_offers array means no sponsored inventory is mixed in.' }, file.updated_at);
+}
+
+
+export async function runCompareMultimodal(args: CompareMultimodalArgs, channel: Channel = 'mcp') {
+  const file = await multimodalFile();
+  const query = args.model_or_provider?.toLowerCase();
+  const matched = file.items.filter((item) => {
+    if (args.modality && item.modality !== args.modality) return false;
+    if (args.mode && item.mode !== args.mode) return false;
+    if (args.commercial_only && item.developer_gotchas.commercial_rights !== 'commercial_ok') return false;
+    if (query && ![item.id, item.canonical_model_id, item.provider, item.model_name].some((value) => value.toLowerCase().includes(query))) return false;
+    if (args.max_normalized_usd !== undefined && (item.normalized.normalized_usd === null || item.normalized.normalized_usd > args.max_normalized_usd)) return false;
+    return true;
+  });
+  const estimateFor = (item: MultimodalItem) => {
+    if (args.workload_units === undefined || item.normalized.normalized_usd === null) return null;
+    const units = args.workload_units;
+    if (item.modality === 'tts' && item.normalized.standard_unit_label === '$/10K chars') return round2(item.normalized.normalized_usd * (units / 10000));
+    if (item.modality === 'tts' && item.normalized.standard_unit_label === '$/10 min') return round2(item.normalized.normalized_usd * (units / 1000 / 10));
+    if (item.modality === 'asr') return round2(item.normalized.normalized_usd * (units / 100));
+    if (item.modality === 'realtime_voice') return round2(item.normalized.normalized_usd * (units / 10));
+    return null;
+  };
+  const unitBasis = args.workload_units === undefined ? null : args.modality === 'tts' ? `${args.workload_units} chars` : args.modality === 'asr' ? `${args.workload_units} hours` : args.modality === 'realtime_voice' ? `${args.workload_units} minutes` : `${args.workload_units} units`;
+  const groups = new Map<string, MultimodalItem[]>();
+  for (const item of matched) {
+    if (!groups.has(item.canonical_model_id)) groups.set(item.canonical_model_id, []);
+    groups.get(item.canonical_model_id)!.push(item);
+  }
+  const cross_router_arbitrage = [...groups.entries()]
+    .filter(([, items]) => new Set(items.map((item) => item.provider)).size >= 2)
+    .map(([canonical_model_id, items]) => {
+      const numeric = items.filter((item) => item.normalized.normalized_usd !== null).sort((a, b) => (a.normalized.normalized_usd ?? 0) - (b.normalized.normalized_usd ?? 0));
+      const cheapest = numeric[0] ?? items[0];
+      const values = numeric.map((item) => item.normalized.normalized_usd ?? 0);
+      const spread_ratio = values.length >= 2 && Math.min(...values) > 0 ? round2(Math.max(...values) / Math.min(...values)) : null;
+      return { canonical_model_id, providers: [...new Set(items.map((item) => item.provider))], cheapest_id: cheapest.id, spread_ratio };
+    });
+  const rows = [...matched]
+    .map((item) => ({ item, estimate: estimateFor(item) }))
+    .sort((a, b) => (a.estimate ?? a.item.normalized.normalized_usd ?? Infinity) - (b.estimate ?? b.item.normalized.normalized_usd ?? Infinity))
+    .slice(0, Math.min(50, Math.max(1, args.limit ?? 20)));
+  return citedResponse({
+    updated_at: file.updated_at,
+    count: rows.length,
+    total_matched: matched.length,
+    assumptions: file.assumptions,
+    cross_router_arbitrage,
+    items: rows.map(({ item, estimate }) => ({
+      id: item.id,
+      modality: item.modality,
+      canonical_model_id: item.canonical_model_id,
+      provider: item.provider,
+      model_name: item.model_name,
+      mode: item.mode,
+      raw_pricing: item.raw_pricing,
+      normalized: item.normalized,
+      workload_estimate_usd: estimate,
+      workload_unit_basis: unitBasis,
+      developer_gotchas: item.developer_gotchas,
+      status: item.status,
+      verified_at: item.verified_at,
+      source_url: item.source_url,
+      official_url: item.action_url,
+      action_url: outboundUrl(item as unknown as Plan, channel),
+      llmworth_url: item.llmworth_url,
+    })),
+    partner_offers: [],
+  }, file.updated_at);
 }
 
 export async function runWhatChanged(args: WhatChangedArgs, channel: Channel = 'mcp') {
