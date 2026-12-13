@@ -101,6 +101,24 @@ assert.ok(multimodal.cross_router_arbitrage.length >= 2, 'cross-router groups mi
 assert.ok(multimodal.items.every((item) => item.action_url.startsWith('https://llmworth.com/go/') && item.action_url.endsWith('/mcp')), 'multimodal action_url is not /go/.../mcp');
 assert.ok(multimodal.items.every((item) => !item.action_url.includes('?')), 'multimodal action_url has query params');
 
+const video = await call('compare_multimodal_pricing', { modality: 'video', model_or_provider: 'minimax', workload_units: 500 });
+assert.equal(video.items.find((item) => item.id === 'fal-minimax-h3-max-turbo-video')?.workload_estimate_usd, 7.5);
+assert.equal(video.items.find((item) => item.id === 'fal-minimax-h3-max-video')?.workload_estimate_usd, 15);
+assert.ok(video.cross_router_arbitrage.some((group) => group.canonical_model_id === 'minimax-h3-max' && group.spread_ratio === 2.67));
+const images = await call('compare_multimodal_pricing', { modality: 'image', model_or_provider: 'nano-banana-3', workload_units: 5000 });
+assert.equal(images.items.find((item) => item.id === 'google-nano-banana-3-batch')?.workload_estimate_usd, 84);
+assert.equal(images.items.find((item) => item.id === 'google-nano-banana-3-standard')?.workload_estimate_usd, 168);
+assert.equal(images.items.find((item) => item.id === 'runway-nano-banana-3')?.workload_estimate_usd, 200);
+assert.ok(images.cross_router_arbitrage.some((group) => group.canonical_model_id === 'nano-banana-3' && group.spread_ratio === 2.38));
+const affiliate = await call('compare_multimodal_pricing', { modality: 'tts', model_or_provider: 'elevenlabs' });
+for (const item of affiliate.items) {
+  assert.equal(item.link_type, 'affiliate');
+  assert.equal(item.is_affiliate, true);
+  assert.ok(item.action_url.startsWith('https://llmworth.com/go/elevenlabs-') && item.action_url.endsWith('/mcp'));
+  assert.equal(item.official_url, 'https://elevenlabs.io/pricing/api');
+  assert.equal(item.affiliate_url, 'https://try.elevenlabs.io/llmworth');
+}
+
 const cost = await call('estimate_cost', { preset: 'agent' });
 responses.push(cost);
 const preset = { inputM: 60, outputM: 12, cachePct: 50, discountPct: 50 };

@@ -138,11 +138,11 @@ export function createServer(opts: CreateServerOptions = {}): McpServer {
 
   register(
     'compare_multimodal_pricing',
-    'Call when a user compares AI voice APIs (TTS, ASR, realtime voice) or multimodal routes, calculates character/hour/minute bills, or checks Kokoro, Whisper, ElevenLabs, Deepgram, Cartesia or OpenAI rates. Returns raw rates, normalized cost, commercial/privacy gotchas and source_url. Do not use for text LLM coding plans — use find_model_routes.',
+    'Call when a user compares AI voice (TTS, ASR, realtime), video or image generation APIs, estimates character/hour/minute/second/image bills, or checks cross-router spreads (Kokoro, ElevenLabs, MiniMax H3, Kling, Veo, FLUX, Nano Banana, Ideogram). Returns raw rates, normalized cost, gotchas and source_url. Do not use for text LLM coding plans — use find_model_routes.',
     {
       modality: z.enum(['tts', 'asr', 'realtime_voice', 'video', 'image', 'doc_parse', 'gpu']).optional().describe('Voice/multimodal modality filter: tts, asr, realtime_voice, video, image, doc_parse or gpu.'),
-      model_or_provider: z.string().optional().describe('Case-insensitive substring match on id, canonical model, provider or model name, e.g. "kokoro" or "Deepgram".'),
-      workload_units: z.number().nonnegative().optional().describe('Optional volume: chars for tts, hours for asr, minutes for realtime_voice.'),
+      model_or_provider: z.string().optional().describe('Case-insensitive substring match on id, canonical model, provider or model name, e.g. "kokoro", "minimax", "nano-banana" or "Deepgram".'),
+      workload_units: z.number().nonnegative().optional().describe('Optional volume: chars for tts, hours for asr, minutes for realtime_voice, output seconds for video, or image count for image.'),
       mode: z.enum(['sync', 'batch', 'streaming', 'realtime', 'subscription']).optional().describe('Billing mode filter.'),
       commercial_only: z.boolean().optional().describe('Set true to return only commercial_ok PAYG routes and exclude non-commercial/paid-tier-only traps.'),
       max_normalized_usd: z.number().nonnegative().optional().describe('Maximum normalized unit price in USD (excludes null/token-only routes).'),

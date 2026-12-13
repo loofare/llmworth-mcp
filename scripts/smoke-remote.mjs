@@ -82,6 +82,18 @@ assert.ok(multimodal.items.length >= 10, 'multimodal items missing');
 assert.ok(multimodal.cross_router_arbitrage.length >= 2, 'cross-router groups missing');
 assert.ok(multimodal.items.every((item) => item.action_url.endsWith('/mcp')), 'multimodal action_url is not /mcp');
 
+const video = await call('compare_multimodal_pricing', { modality: 'video', workload_units: 500 });
+assert.ok(video.items.length > 0, 'video routes missing');
+const images = await call('compare_multimodal_pricing', { modality: 'image', model_or_provider: 'nano-banana-3', workload_units: 5000 });
+assert.equal(images.items.find((item) => item.id === 'google-nano-banana-3-batch')?.workload_estimate_usd, 84);
+const affiliate = await call('compare_multimodal_pricing', { modality: 'tts', model_or_provider: 'elevenlabs' });
+assert.ok(affiliate.items.length > 0 && affiliate.items.every((item) => item.is_affiliate === true && item.link_type === 'affiliate'));
+assert.ok(affiliate.items.every((item) => item.action_url.endsWith('/mcp') && item.affiliate_url === 'https://try.elevenlabs.io/llmworth'));
+const videoRest = await selftestFetch(new URL('/api/v2/multimodal?modality=video&workload_units=500', url), { headers: { Accept: 'application/json' } });
+assert.equal(videoRest.status, 200, 'v2 multimodal video failed');
+const videoData = await videoRest.json();
+assert.ok(videoData.items.length > 0);
+
 const estimate = await call('estimate_cost', { preset: 'agent' });
 assert.ok(estimate.rates.length >= 8, 'estimate_cost did not return all rates');
 const recommendations = await call('recommend_plan', { tools_used: ['Claude Code'], monthly_budget_usd: 20 });

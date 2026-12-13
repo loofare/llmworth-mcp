@@ -322,9 +322,11 @@ export async function runCompareMultimodal(args: CompareMultimodalArgs, channel:
     if (item.modality === 'tts' && item.normalized.standard_unit_label === '$/10 min') return round2(item.normalized.normalized_usd * (units / 1000 / 10));
     if (item.modality === 'asr') return round2(item.normalized.normalized_usd * (units / 100));
     if (item.modality === 'realtime_voice') return round2(item.normalized.normalized_usd * (units / 10));
+    if (item.modality === 'video') return round2(item.normalized.normalized_usd * (units / 5));
+    if (item.modality === 'image') return round2(item.normalized.normalized_usd * (units / 1000));
     return null;
   };
-  const unitBasis = args.workload_units === undefined ? null : args.modality === 'tts' ? `${args.workload_units} chars` : args.modality === 'asr' ? `${args.workload_units} hours` : args.modality === 'realtime_voice' ? `${args.workload_units} minutes` : `${args.workload_units} units`;
+  const unitBasis = args.workload_units === undefined ? null : args.modality === 'tts' ? `${args.workload_units} chars` : args.modality === 'asr' ? `${args.workload_units} hours` : args.modality === 'realtime_voice' ? `${args.workload_units} minutes` : args.modality === 'video' ? `${args.workload_units} output seconds` : args.modality === 'image' ? `${args.workload_units} images` : `${args.workload_units} units`;
   const groups = new Map<string, MultimodalItem[]>();
   for (const item of matched) {
     if (!groups.has(item.canonical_model_id)) groups.set(item.canonical_model_id, []);
@@ -364,7 +366,10 @@ export async function runCompareMultimodal(args: CompareMultimodalArgs, channel:
       status: item.status,
       verified_at: item.verified_at,
       source_url: item.source_url,
-      official_url: item.action_url,
+      link_type: item.link_type,
+      is_affiliate: item.link_type === 'affiliate',
+      official_url: item.link_type === 'official' ? item.action_url : item.source_url,
+      affiliate_url: item.link_type === 'affiliate' ? item.action_url : null,
       action_url: outboundUrl(item as unknown as Plan, channel),
       llmworth_url: item.llmworth_url,
     })),
