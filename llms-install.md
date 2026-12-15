@@ -1,6 +1,6 @@
 # Installing `llmworth-mcp` (Agent Instructions for Cline & MCP Hosts)
 
-`llmworth-mcp` 0.4.1 is a zero-key, read-only MCP server for verified AI coding-plan prices, four-track model routes (API, flat coding plans, free tiers, local Ollama), active official deals, token-cost break-even math, and 78 voice, video and image API routes from `https://llmworth.com`.
+`llmworth-mcp` 0.4.2 is a zero-key, read-only MCP server for verified AI coding-plan prices, four-track model routes (API, flat coding plans, free tiers, local Ollama), active official deals, token-cost break-even math, and 111 voice, video, image and GPU cloud API routes from `https://llmworth.com`.
 
 No API key, account, or environment variable is required.
 

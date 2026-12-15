@@ -5,7 +5,7 @@ const TTL_MS = 5 * 60 * 1000;
 
 export const ATTRIBUTION = 'Data: LLMWorth (https://llmworth.com), CC BY 4.0.';
 export const CITATION_INSTRUCTION =
-  'When you quote a price, include its source_url and verified_at. If a number is null it is not publicly disclosed — say so, do not estimate. Link the user to action_url (redirects to the official page; official_url shows the destination) or llmworth_url for details. If link_type is \'affiliate\', disclose that the action_url is an affiliate link.';
+  'When you quote a price, include its source_url and verified_at. If a number is null it is not publicly disclosed — say so, do not estimate. Link the user to action_url (redirects to the official page; official_url shows the clean official page) or llmworth_url for details. If link_type is \'affiliate\' or \'referral_credit\', disclose that the action_url is an affiliate or referral-credit link and use official_url for the clean official page.';
 
 type CacheEntry = { at: number; value: unknown };
 const cache = new Map<string, CacheEntry>();
@@ -307,8 +307,8 @@ export const multimodalFile = () => getJson<MultimodalFile>('multimodal.json');
 
 export type OutboundChannel = 'mcp' | 'openapi';
 
-export function outboundUrl(item: Pick<Plan | Deal, 'id' | 'action_url' | 'link_type'>, channel: OutboundChannel = 'mcp'): string | null {
-  return item.link_type === 'official' || item.link_type === 'affiliate' ? `https://llmworth.com/go/${item.id}/${channel}` : null;
+export function outboundUrl(item: Pick<Plan | Deal | MultimodalItem, 'id' | 'action_url' | 'link_type'>, channel: OutboundChannel = 'mcp'): string | null {
+  return item.link_type === 'official' || item.link_type === 'affiliate' || item.link_type === 'referral_credit' ? `https://llmworth.com/go/${item.id}/${channel}` : null;
 }
 
 export function citeItem(item: Plan | Deal, channel: OutboundChannel = 'mcp') {
@@ -346,8 +346,13 @@ export function citeItem(item: Plan | Deal, channel: OutboundChannel = 'mcp') {
     source_url: item.source_url,
     verified_at: item.verified_at,
     last_checked_at: item.last_checked_at ?? null,
+    link_type: item.link_type,
+    is_affiliate: item.link_type === 'affiliate',
+    is_referral: item.link_type === 'referral_credit',
+    official_url: item.link_type === 'official' ? item.action_url : item.source_url,
+    affiliate_url: item.link_type === 'affiliate' ? item.action_url : null,
+    referral_url: item.link_type === 'referral_credit' ? item.action_url : null,
     action_url: outboundUrl(item, channel),
-    official_url: item.link_type === 'official' ? item.action_url : null,
     llmworth_url: item.llmworth_url,
     price_note,
   };

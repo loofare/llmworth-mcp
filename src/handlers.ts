@@ -135,7 +135,7 @@ export async function runFindModelRoutes(args: FindModelRoutesArgs, channel: Cha
     return {
       ...route,
       action_url: plan ? outboundUrl(plan, channel) : null,
-      official_url: plan?.action_url ?? null,
+      official_url: plan ? (plan.link_type === 'official' ? plan.action_url : plan.source_url) : null,
       estimate_usd: estimateValue,
       estimate_basis: estimateBasis,
     };
@@ -157,13 +157,13 @@ export async function runFindModelRoutes(args: FindModelRoutesArgs, channel: Cha
         .filter((route) => args.compatible_tool ? route.compatible_tools.some((tool) => tool.toLowerCase().includes(args.compatible_tool!.toLowerCase())) : true)
         .map((route) => {
           const plan = plansById.get(route.plan_id);
-          return { ...route, action_url: plan ? outboundUrl(plan, channel) : null, official_url: plan?.action_url ?? null };
+          return { ...route, action_url: plan ? outboundUrl(plan, channel) : null, official_url: plan ? (plan.link_type === 'official' ? plan.action_url : plan.source_url) : null };
         }),
       free_trials: model.tracks.free_trials.map((route) => {
         const plan = route.plan_id ? plansById.get(route.plan_id) : undefined;
         const deal = route.deal_id ? dealsById.get(route.deal_id) : undefined;
         const item = plan ?? deal;
-        return { ...route, action_url: item ? outboundUrl(item, channel) : null, official_url: item?.action_url ?? null };
+        return { ...route, action_url: item ? outboundUrl(item, channel) : null, official_url: item ? (item.link_type === 'official' ? item.action_url : item.source_url) : null };
       }),
       local_ollama: model.tracks.local_ollama.map((route) => annotateLocal(route, args.local_vram_gb)),
     },
@@ -318,6 +318,7 @@ export async function runCompareMultimodal(args: CompareMultimodalArgs, channel:
   const estimateFor = (item: MultimodalItem) => {
     if (args.workload_units === undefined || item.normalized.normalized_usd === null) return null;
     const units = args.workload_units;
+    if (item.modality === 'gpu') return round2(item.normalized.normalized_usd * units);
     if (item.modality === 'tts' && item.normalized.standard_unit_label === '$/10K chars') return round2(item.normalized.normalized_usd * (units / 10000));
     if (item.modality === 'tts' && item.normalized.standard_unit_label === '$/10 min') return round2(item.normalized.normalized_usd * (units / 1000 / 10));
     if (item.modality === 'asr') return round2(item.normalized.normalized_usd * (units / 100));
@@ -326,7 +327,7 @@ export async function runCompareMultimodal(args: CompareMultimodalArgs, channel:
     if (item.modality === 'image') return round2(item.normalized.normalized_usd * (units / 1000));
     return null;
   };
-  const unitBasis = args.workload_units === undefined ? null : args.modality === 'tts' ? `${args.workload_units} chars` : args.modality === 'asr' ? `${args.workload_units} hours` : args.modality === 'realtime_voice' ? `${args.workload_units} minutes` : args.modality === 'video' ? `${args.workload_units} output seconds` : args.modality === 'image' ? `${args.workload_units} images` : `${args.workload_units} units`;
+  const unitBasis = args.workload_units === undefined ? null : args.modality === 'tts' ? `${args.workload_units} chars` : args.modality === 'asr' ? `${args.workload_units} hours` : args.modality === 'realtime_voice' ? `${args.workload_units} minutes` : args.modality === 'video' ? `${args.workload_units} output seconds` : args.modality === 'image' ? `${args.workload_units} images` : args.modality === 'gpu' ? `${args.workload_units} GPU hours` : `${args.workload_units} units`;
   const groups = new Map<string, MultimodalItem[]>();
   for (const item of matched) {
     if (!groups.has(item.canonical_model_id)) groups.set(item.canonical_model_id, []);
@@ -368,9 +369,11 @@ export async function runCompareMultimodal(args: CompareMultimodalArgs, channel:
       source_url: item.source_url,
       link_type: item.link_type,
       is_affiliate: item.link_type === 'affiliate',
+      is_referral: item.link_type === 'referral_credit',
       official_url: item.link_type === 'official' ? item.action_url : item.source_url,
       affiliate_url: item.link_type === 'affiliate' ? item.action_url : null,
-      action_url: outboundUrl(item as unknown as Plan, channel),
+      referral_url: item.link_type === 'referral_credit' ? item.action_url : null,
+      action_url: outboundUrl(item, channel),
       llmworth_url: item.llmworth_url,
     })),
     partner_offers: [],
