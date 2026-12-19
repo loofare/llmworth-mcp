@@ -1,0 +1,30 @@
+{
+  "name": "llmworth",
+  "description": "Verified AI coding-plan, LLM API, voice, video, image and GPU cloud pricing tools for AI agents from LLMWorth (llmworth.com).",
+  "owner": {
+    "name": "LLMWorth",
+    "url": "https://llmworth.com"
+  },
+  "plugins": [
+    {
+      "name": "llmworth",
+      "source": "./",
+      "description": "Zero-key read-only MCP tools and skill for verified AI coding-plan, LLM API, multimodal and GPU cloud pricing with source_url and verified_at provenance.",
+      "version": "0.4.2",
+      "author": {
+        "name": "David Yin",
+        "url": "https://davidyin.dev"
+      },
+      "homepage": "https://llmworth.com/mcp",
+      "repository": "https://github.com/loofare/llmworth-mcp",
+      "license": "MIT",
+      "category": "ai-pricing",
+      "mcpServers": {
+        "llmworth": {
+          "type": "http",
+          "url": "https://mcp.llmworth.com/mcp"
+        }
+      }
+    }
+  ]
+}
